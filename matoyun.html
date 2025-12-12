@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>İp Çekme – Çarpma Oyunu (Sait Baba vs Elif Sare)</title>
+  <style>
+    :root{
+      --bg1:#0b1020;
+      --bg2:#101a3a;
+      --panel: rgba(255,255,255,.06);
+      --panel2: rgba(255,255,255,.09);
+      --stroke: rgba(255,255,255,.14);
+      --text:#eef2ff;
+      --muted:#b7c2ea;
+      --good:#2ef2a2;
+      --bad:#ff5b7f;
+
+      --rope:#d7b07a;
+      --rope2:#c59051;
+      --knot:#f7f0dc;
+
+      --line:#ffd27a;
+      --shadow: 0 18px 50px rgba(0,0,0,.45);
+
+      --radius: 18px;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      padding:18px;
+
+      background:
+        radial-gradient(1000px 600px at 12% 10%, #2a4aa5 0%, transparent 55%),
+        radial-gradient(900px 520px at 85% 30%, #6a2aa5 0%, transparent 55%),
+        radial-gradient(800px 500px at 45% 90%, #1f7a7e 0%, transparent 55%),
+        linear-gradient(180deg, var(--bg2), var(--bg1));
+    }
+
+    .wrap{ width:min(1000px, 100%); }
+
+    /* ---------- Top bar ---------- */
+    .topbar{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-bottom:12px;
+    }
+
+    .panel{
+      flex: 1 1 300px;
+      background: var(--panel);
+      border:1px solid var(--stroke);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:14px;
+      backdrop-filter: blur(6px);
+    }
+
+    .panel h1{
+      margin:0 0 8px 0;
+      font-size:16px;
+      letter-spacing:.2px;
+    }
+
+    .chips{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+
+    .chip{
+      font-size:13px;
+      color:var(--muted);
+      padding:8px 10px;
+      border:1px solid var(--stroke);
+      background: rgba(0,0,0,.12);
+      border-radius: 999px;
+    }
+
+    .rightPanel{
+      flex: 0 1 360px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    .controlsRow{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    select, button, input{ font:inherit; }
+
+    select{
+      background: rgba(0,0,0,.18);
+      border:1px solid var(--stroke);
+      color: var(--text);
+      border-radius: 12px;
+      padding:10px 12px;
+      outline:none;
+    }
+
+    button{
+      cursor:pointer;
+      border:none;
+      border-radius: 12px;
+      padding:10px 12px;
+      color:#07101e;
+      font-weight:900;
+      background: linear-gradient(135deg, #9fe7ff, #caa7ff);
+      box-shadow: 0 10px 24px rgba(0,0,0,.25);
+    }
+    button.secondary{
+      background: rgba(255,255,255,.08);
+      color: var(--text);
+      border:1px solid var(--stroke);
+      font-weight:800;
+      box-shadow:none;
+    }
+    button:disabled{
+      opacity:.45;
+      cursor:not-allowed;
+    }
+
+    /* ---------- Arena ---------- */
+    .arena{
+      background: var(--panel);
+      border:1px solid var(--stroke);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:16px;
+      position:relative;
+      overflow:hidden;
+      backdrop-filter: blur(6px);
+    }
+
+    .names{
+      display:flex;
+      gap:12px;
+      align-items:stretch;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+
+    /* Cartoon cards */
+    .charCard{
+      flex: 1 1 360px;
+      min-height:92px;
+      border-radius: 18px;
+      border:3px solid rgba(0,0,0,.35);
+      box-shadow: 0 8px 0 rgba(0,0,0,.35);
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:10px 12px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .charCard.left{
+      background: linear-gradient(135deg, #ffe082, #ff9f6a);
+    }
+    .charCard.right{
+      background: linear-gradient(135deg, #a8ffd7, #faffb0);
+    }
+
+    .charCard::after{
+      content:"";
+      position:absolute;
+      inset:-40px -60px auto auto;
+      width:180px;
+      height:180px;
+      border-radius:50%;
+      background: rgba(255,255,255,.25);
+      transform: rotate(18deg);
+      filter: blur(0.2px);
+    }
+
+    .charMeta{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+      color:#1a1a1a;
+      z-index:1;
+    }
+
+    .charName{
+      font-weight:1000;
+      font-size:16px;
+      letter-spacing:.2px;
+    }
+    .charRole{
+      font-weight:900;
+      font-size:12px;
+      opacity:.85;
+    }
+
+    .score{
+      margin-left:auto;
+      z-index:1;
+      min-width:56px;
+      text-align:center;
+      padding:8px 10px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.55);
+      border:2px solid rgba(0,0,0,.25);
+      font-weight:1000;
+      font-size:18px;
+      color:#1a1a1a;
+    }
+
+    .avatar{
+      width:70px;
+      height:70px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.55);
+      border:2px solid rgba(0,0,0,.25);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      z-index:1;
+      overflow:hidden;
+    }
+    .avatar svg{ width:70px; height:70px; display:block; }
+
+    /* ---------- Rope track ---------- */
+    .track{
+      position:relative;
+      height:92px;
+      border-radius: 20px;
+      border:1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      padding:0 16px;
+    }
+
+    .finish{
+      position:absolute;
+      top:12px;
+      bottom:12px;
+      width:8px;
+      border-radius: 999px;
+      background: var(--line);
+      box-shadow: 0 0 18px rgba(255,210,122,.35);
+      opacity:.95;
+      z-index:2;
+    }
+    .finish.left{ left:16px; }
+    .finish.right{ right:16px; }
+
+    .rope{
+      position:absolute;
+      left:16px; right:16px;
+      height:16px;
+      border-radius:999px;
+      background:
+        repeating-linear-gradient(45deg, rgba(0,0,0,.14) 0 8px, rgba(255,255,255,.10) 8px 16px),
+        linear-gradient(90deg, var(--rope2), var(--rope), var(--rope2));
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,.2);
+      z-index:1;
+    }
+
+    .knot{
+      position:absolute;
+      width:38px;
+      height:38px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 30% 30%, #fff, var(--knot) 60%, #eadfbf 100%);
+      border:1px solid rgba(0,0,0,.25);
+      box-shadow: 0 14px 24px rgba(0,0,0,.28);
+      transform: translateX(-50%);
+      transition: left .28s ease;
+      z-index:3;
+
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#3b2c16;
+      font-weight:1000;
+      user-select:none;
+    }
+
+    /* Pull burst animation on correct */
+    .burst{
+      position:absolute;
+      width:10px;height:10px;
+      border-radius:50%;
+      background: rgba(255,255,255,.9);
+      opacity:0;
+      pointer-events:none;
+      z-index:4;
+      animation: burst .45s ease-out forwards;
+    }
+    @keyframes burst{
+      0%{ transform: translate(-50%,-50%) scale(1); opacity:0; }
+      20%{ opacity:1; }
+      100%{ transform: translate(-50%,-50%) scale(7); opacity:0; }
+    }
+
+    /* ---------- QA boxes ---------- */
+    .below{
+      margin-top:14px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+    }
+
+    .qa{
+      border-radius: 16px;
+      border:1px solid var(--stroke);
+      background: rgba(0,0,0,.10);
+      padding:12px;
+      min-height:142px;
+    }
+
+    .qa h2{
+      margin:0 0 8px 0;
+      font-size:13px;
+      color: var(--muted);
+      font-weight:1000;
+      letter-spacing:.2px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+
+    .turnTag{
+      margin-left:auto;
+      font-size:12px;
+      color: var(--muted);
+      padding:4px 8px;
+      border-radius: 999px;
+      border:1px solid var(--stroke);
+      background: rgba(255,255,255,.06);
+    }
+
+    .question{
+      font-size:22px;
+      font-weight:1000;
+      margin:2px 0 10px 0;
+    }
+
+    .controls{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+
+    input[type="number"]{
+      width:160px;
+      padding:10px 12px;
+      border-radius: 12px;
+      border:1px solid var(--stroke);
+      background: rgba(0,0,0,.18);
+      color: var(--text);
+      outline:none;
+    }
+
+    .msg{
+      margin-top:10px;
+      font-size:13px;
+      color: var(--muted);
+      min-height:18px;
+    }
+
+    /* ---------- Modal ---------- */
+    .modal{
+      position:absolute;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+      background: rgba(0,0,0,.6);
+      z-index:10;
+    }
+
+    .modal .box{
+      width:min(560px, 100%);
+      background: rgba(16,26,58,.92);
+      border:1px solid var(--stroke);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding:18px;
+      text-align:center;
+    }
+
+    .modal h3{ margin:0 0 8px 0; font-size:22px; }
+    .modal p{ margin:0 0 14px 0; color: var(--muted); }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 780px){
+      .below{ grid-template-columns:1fr; }
+      input[type="number"]{ width:100%; flex:1 1 auto; }
+      .charCard{ flex:1 1 100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <div class="topbar">
+      <div class="panel">
+        <h1>🎮 İp Çekme – Çarpma Oyunu</h1>
+        <div class="chips">
+          <span class="chip">✅ Doğru cevap = ipi çek</span>
+          <span class="chip">🪢 Düğümü çizgine getir = kazan</span>
+          <span class="chip">⌨️ Enter ile cevapla</span>
+        </div>
+      </div>
+
+      <div class="panel rightPanel">
+        <h1>⚙️ Ayarlar</h1>
+        <div class="controlsRow">
+          <label class="chip" style="display:flex;gap:8px;align-items:center;">
+            Zorluk
+            <select id="difficulty">
+              <option value="10">Kolay (1–10)</option>
+              <option value="12">Orta (1–12)</option>
+              <option value="15">Zor (1–15)</option>
+            </select>
+          </label>
+
+          <button id="resetBtn" class="secondary">Yeniden Başlat</button>
+        </div>
+        <div class="chips">
+          <span class="chip" id="hintChip">💡 İp çekiş gücü: 6</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="arena">
+
+      <div class="names">
+        <!-- Sait Baba -->
+        <div class="charCard left" id="cardLeft">
+          <div class="avatar" aria-label="Sait Baba çizgi film avatarı">
+            <!-- Cartoon Dad SVG -->
+            <svg viewBox="0 0 100 100" role="img">
+              <defs>
+                <linearGradient id="skinDad" x1="0" x2="1">
+                  <stop offset="0" stop-color="#ffd6b0"/>
+                  <stop offset="1" stop-color="#ffbf8a"/>
+                </linearGradient>
+              </defs>
+              <rect x="0" y="0" width="100" height="100" rx="18" fill="rgba(255,255,255,0)"/>
+              <!-- Shirt -->
+              <path d="M15 98 Q50 70 85 98" fill="#4aa3ff" opacity="0.9"/>
+              <!-- Neck -->
+              <rect x="43" y="58" width="14" height="14" rx="6" fill="url(#skinDad)"/>
+              <!-- Head -->
+              <circle cx="50" cy="43" r="26" fill="url(#skinDad)" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+              <!-- Hair -->
+              <path d="M26 42 Q28 20 50 18 Q74 20 74 42 Q64 30 50 30 Q36 30 26 42Z" fill="#6b3b22"/>
+              <!-- Beard -->
+              <path d="M30 52 Q50 74 70 52 Q67 74 50 78 Q33 74 30 52Z" fill="#5a2f1c" opacity=".95"/>
+              <!-- Eyes -->
+              <circle cx="40" cy="42" r="3.5" fill="#1b1b1b"/>
+              <circle cx="60" cy="42" r="3.5" fill="#1b1b1b"/>
+              <!-- Brows -->
+              <path d="M34 36 Q40 32 46 36" stroke="#3b1f12" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <path d="M54 36 Q60 32 66 36" stroke="#3b1f12" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <!-- Smile -->
+              <path d="M40 54 Q50 61 60 54" stroke="#2a1a12" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <!-- Cheeks -->
+              <circle cx="34" cy="52" r="3" fill="#ff7aa2" opacity=".35"/>
+              <circle cx="66" cy="52" r="3" fill="#ff7aa2" opacity=".35"/>
+            </svg>
+          </div>
+
+          <div class="charMeta">
+            <div class="charName">Sait Baba</div>
+            <div class="charRole">💪 Güçlü Baba (Sol)</div>
+          </div>
+
+          <div class="score" id="scoreLeft">0</div>
+        </div>
+
+        <!-- Elif Sare -->
+        <div class="charCard right" id="cardRight">
+          <div class="avatar" aria-label="Elif Sare çizgi film avatarı">
+            <!-- Cartoon Girl SVG -->
+            <svg viewBox="0 0 100 100" role="img">
+              <defs>
+                <linearGradient id="skinGirl" x1="0" x2="1">
+                  <stop offset="0" stop-color="#ffe0c3"/>
+                  <stop offset="1" stop-color="#ffcaa2"/>
+                </linearGradient>
+              </defs>
+              <!-- Dress -->
+              <path d="M18 98 Q50 68 82 98" fill="#ff67b3" opacity="0.9"/>
+              <!-- Neck -->
+              <rect x="43" y="58" width="14" height="14" rx="6" fill="url(#skinGirl)"/>
+              <!-- Head -->
+              <circle cx="50" cy="43" r="26" fill="url(#skinGirl)" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+              <!-- Hair (pony tail) -->
+              <path d="M26 44 Q30 18 50 18 Q74 18 74 44 Q66 30 50 30 Q34 30 26 44Z" fill="#3b2a1a"/>
+              <path d="M74 40 Q92 44 86 58 Q78 62 72 54" fill="#3b2a1a"/>
+              <!-- Ribbon -->
+              <path d="M74 40 Q80 36 86 42 Q80 48 74 44 Q68 48 62 42 Q68 36 74 40Z" fill="#63d6ff" opacity=".95"/>
+              <!-- Eyes -->
+              <circle cx="40" cy="42" r="3.5" fill="#1b1b1b"/>
+              <circle cx="60" cy="42" r="3.5" fill="#1b1b1b"/>
+              <!-- Lashes -->
+              <path d="M36 38 L32 36" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+              <path d="M64 38 L68 36" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+              <!-- Smile -->
+              <path d="M40 55 Q50 64 60 55" stroke="#2a1a12" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <!-- Cheeks -->
+              <circle cx="34" cy="52" r="3" fill="#ff7aa2" opacity=".40"/>
+              <circle cx="66" cy="52" r="3" fill="#ff7aa2" opacity=".40"/>
+            </svg>
+          </div>
+
+          <div class="charMeta">
+            <div class="charName">Elif Sare</div>
+            <div class="charRole">🌟 Zeki Kız (Sağ)</div>
+          </div>
+
+          <div class="score" id="scoreRight">0</div>
+        </div>
+      </div>
+
+      <div class="track" aria-label="İp çekme alanı">
+        <div class="finish left" title="Sol bitiş"></div>
+        <div class="finish right" title="Sağ bitiş"></div>
+        <div class="rope"></div>
+        <div class="knot" id="knot" style="left:50%;">★</div>
+      </div>
+
+      <div class="below">
+        <div class="qa" id="leftBox">
+          <h2>🧠 Sait Baba Sorusu <span class="turnTag" id="turnLeft">Sıra bekliyor</span></h2>
+          <div class="question" id="qLeft">—</div>
+          <div class="controls">
+            <input id="aLeft" type="number" inputmode="numeric" placeholder="Cevap" />
+            <button id="btnLeft">Kontrol Et</button>
+          </div>
+          <div class="msg" id="mLeft"></div>
+        </div>
+
+        <div class="qa" id="rightBox">
+          <h2>🧠 Elif Sare Sorusu <span class="turnTag" id="turnRight">Sıra bekliyor</span></h2>
+          <div class="question" id="qRight">—</div>
+          <div class="controls">
+            <input id="aRight" type="number" inputmode="numeric" placeholder="Cevap" />
+            <button id="btnRight">Kontrol Et</button>
+          </div>
+          <div class="msg" id="mRight"></div>
+        </div>
+      </div>
+
+      <div class="modal" id="modal">
+        <div class="box">
+          <h3 id="winTitle">Kazanan!</h3>
+          <p id="winText">Tebrikler.</p>
+          <button id="playAgain">Tekrar Oyna</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // ========== OYUN DURUMU ==========
+    const state = {
+      maxFactor: 10,
+      knotPosition: 50,    // 0 (sol) ... 100 (sağ)
+      step: 6,             // doğru cevapta çekiş gücü
+      scoreLeft: 0,
+      scoreRight: 0,
+      turn: "left",        // "left" | "right"
+      leftQ: null,
+      rightQ: null,
+      playing: true
+    };
+
+    // ========== ELEMENTLER ==========
+    const knot = document.getElementById("knot");
+    const scoreLeftEl = document.getElementById("scoreLeft");
+    const scoreRightEl = document.getElementById("scoreRight");
+
+    const qLeftEl = document.getElementById("qLeft");
+    const qRightEl = document.getElementById("qRight");
+    const aLeftEl = document.getElementById("aLeft");
+    const aRightEl = document.getElementById("aRight");
+    const mLeftEl = document.getElementById("mLeft");
+    const mRightEl = document.getElementById("mRight");
+
+    const btnLeft = document.getElementById("btnLeft");
+    const btnRight = document.getElementById("btnRight");
+
+    const turnLeft = document.getElementById("turnLeft");
+    const turnRight = document.getElementById("turnRight");
+
+    const difficulty = document.getElementById("difficulty");
+    const resetBtn = document.getElementById("resetBtn");
+    const hintChip = document.getElementById("hintChip");
+
+    const cardLeft = document.getElementById("cardLeft");
+    const cardRight = document.getElementById("cardRight");
+
+    const modal = document.getElementById("modal");
+    const winTitle = document.getElementById("winTitle");
+    const winText = document.getElementById("winText");
+    const playAgain = document.getElementById("playAgain");
+
+    // ========== YARDIMCILAR ==========
+    const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    function newQuestion(maxFactor){
+      const a = rnd(1, maxFactor);
+      const b = rnd(1, maxFactor);
+      return { a, b, ans: a*b, text: `${a} × ${b} = ?` };
+    }
+
+    function setTurn(who){
+      state.turn = who;
+
+      const leftActive = who === "left";
+      const rightActive = who === "right";
+
+      btnLeft.disabled = !leftActive || !state.playing;
+      aLeftEl.disabled = !leftActive || !state.playing;
+
+      btnRight.disabled = !rightActive || !state.playing;
+      aRightEl.disabled = !rightActive || !state.playing;
+
+      turnLeft.textContent = leftActive ? "Senin sıran" : "Sıra bekliyor";
+      turnRight.textContent = rightActive ? "Senin sıran" : "Sıra bekliyor";
+
+      // küçük vurgu
+      cardLeft.style.filter = leftActive ? "brightness(1.05)" : "brightness(.95)";
+      cardRight.style.filter = rightActive ? "brightness(1.05)" : "brightness(.95)";
+
+      setTimeout(() => {
+        if(!state.playing) return;
+        if(leftActive) aLeftEl.focus();
+        if(rightActive) aRightEl.focus();
+      }, 30);
+    }
+
+    function updateUI(){
+      knot.style.left = state.knotPosition + "%";
+      scoreLeftEl.textContent = state.scoreLeft;
+      scoreRightEl.textContent = state.scoreRight;
+      qLeftEl.textContent = state.leftQ ? state.leftQ.text : "—";
+      qRightEl.textContent = state.rightQ ? state.rightQ.text : "—";
+      hintChip.textContent = `💡 İp çekiş gücü: ${state.step}`;
+    }
+
+    function showBurstAtKnot(){
+      const track = knot.parentElement;
+      const rectTrack = track.getBoundingClientRect();
+      const rectKnot = knot.getBoundingClientRect();
+      const x = (rectKnot.left + rectKnot.width/2) - rectTrack.left;
+      const y = (rectKnot.top + rectKnot.height/2) - rectTrack.top;
+
+      const b = document.createElement("div");
+      b.className = "burst";
+      b.style.left = x + "px";
+      b.style.top = y + "px";
+      track.appendChild(b);
+      setTimeout(()=> b.remove(), 520);
+    }
+
+    function win(who){
+      state.playing = false;
+      setTurn(state.turn);
+      modal.style.display = "flex";
+
+      if(who === "left"){
+        winTitle.textContent = "🎉 Sait Baba Kazandı!";
+        winText.textContent = "Düğüm sol bitiş çizgisine geldi. Harikasın!";
+      }else{
+        winTitle.textContent = "🎉 Elif Sare Kazandı!";
+        winText.textContent = "Düğüm sağ bitiş çizgisine geldi. Süpersin!";
+      }
+    }
+
+    function applyPull(who, correct){
+      if(correct){
+        showBurstAtKnot();
+        // doğru cevapta kendi tarafına çeker
+        if(who === "left"){
+          state.knotPosition = clamp(state.knotPosition - state.step, 0, 100);
+          state.scoreLeft += 1;
+        }else{
+          state.knotPosition = clamp(state.knotPosition + state.step, 0, 100);
+          state.scoreRight += 1;
+        }
+      }
+      updateUI();
+
+      if(state.knotPosition <= 2) return win("left");
+      if(state.knotPosition >= 98) return win("right");
+    }
+
+    function nextRound(afterWho){
+      if(afterWho === "left"){
+        state.rightQ = newQuestion(state.maxFactor);
+        setTurn("right");
+      }else{
+        state.leftQ = newQuestion(state.maxFactor);
+        setTurn("left");
+      }
+      updateUI();
+    }
+
+    function clearMsgs(){
+      mLeftEl.textContent = "";
+      mRightEl.textContent = "";
+      mLeftEl.style.color = "var(--muted)";
+      mRightEl.style.color = "var(--muted)";
+    }
+
+    function checkAnswer(who){
+      if(!state.playing) return;
+      if(state.turn !== who) return;
+
+      const q = who === "left" ? state.leftQ : state.rightQ;
+      const inputEl = who === "left" ? aLeftEl : aRightEl;
+      const msgEl = who === "left" ? mLeftEl : mRightEl;
+
+      const val = String(inputEl.value ?? "").trim();
+      if(val === ""){
+        msgEl.textContent = "Lütfen cevap yaz 🙂";
+        msgEl.style.color = "var(--muted)";
+        return;
+      }
+
+      const num = Number(val);
+      const correct = Number.isFinite(num) && num === q.ans;
+
+      if(correct){
+        msgEl.textContent = "✅ Doğru! İpi çektin!";
+        msgEl.style.color = "var(--good)";
+      }else{
+        msgEl.textContent = `❌ Yanlış. Doğru cevap: ${q.ans}`;
+        msgEl.style.color = "var(--bad)";
+      }
+
+      // diğer taraf mesajını temizle
+      if(who === "left"){
+        mRightEl.textContent = "";
+        mRightEl.style.color = "var(--muted)";
+      }else{
+        mLeftEl.textContent = "";
+        mLeftEl.style.color = "var(--muted)";
+      }
+
+      applyPull(who, correct);
+      inputEl.value = "";
+      nextRound(who);
+    }
+
+    function resetGame(){
+      state.maxFactor = Number(difficulty.value) || 10;
+
+      state.knotPosition = 50;
+      state.scoreLeft = 0;
+      state.scoreRight = 0;
+      state.step = 6; // istersen 5/7 yapabiliriz
+      state.playing = true;
+
+      state.leftQ = newQuestion(state.maxFactor);
+      state.rightQ = newQuestion(state.maxFactor);
+
+      clearMsgs();
+      modal.style.display = "none";
+
+      updateUI();
+      setTurn("left");
+    }
+
+    // ========== EVENTLER ==========
+    btnLeft.addEventListener("click", () => checkAnswer("left"));
+    btnRight.addEventListener("click", () => checkAnswer("right"));
+
+    aLeftEl.addEventListener("keydown", (e)=>{ if(e.key === "Enter") checkAnswer("left"); });
+    aRightEl.addEventListener("keydown", (e)=>{ if(e.key === "Enter") checkAnswer("right"); });
+
+    resetBtn.addEventListener("click", resetGame);
+    playAgain.addEventListener("click", resetGame);
+
+    difficulty.addEventListener("change", resetGame);
+
+    // Başlat
+    resetGame();
+  </script>
+</body>
+</html>
